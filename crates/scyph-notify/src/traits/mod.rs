@@ -37,6 +37,7 @@
 //!     subject: "One-off notice".into(),
 //!     html: "<p>Something happened.</p>".into(),
 //!     text: None,
+//!     attachments: Vec::new(),
 //! };
 //! email_service.send(msg).await?;
 //!
@@ -70,6 +71,6 @@ pub mod repository;
 
 #[cfg(all(feature = "email", feature = "fcm"))]
 pub use composite::{CompositeNotification, NotificationBroadcaster};
-pub use email::{EmailMessage, EmailService, EmailTemplate};
+pub use email::{EmailAttachment, EmailMessage, EmailService, EmailTemplate};
 pub use push::{PushNotification, PushService, PushTemplate};
 pub use repository::{InAppNotification, NotificationRepository};

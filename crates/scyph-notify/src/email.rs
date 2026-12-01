@@ -9,7 +9,10 @@ use std::{env, time::Duration};
 
 use lettre::{
     AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
-    message::{Mailbox, MultiPart, SinglePart, header::ContentType},
+    message::{
+        Mailbox, MultiPart, SinglePart,
+        header::{ContentDisposition, ContentType},
+    },
     transport::smtp::authentication::Credentials,
 };
 use secrecy::{ExposeSecret, SecretString};
@@ -147,26 +150,43 @@ impl EmailService for LettreSMTPService {
                 None => builder,
             };
 
-            let email = if let Some(text) = &msg.text {
-                builder.multipart(
-                    MultiPart::alternative()
-                        .singlepart(
-                            SinglePart::builder()
-                                .header(ContentType::TEXT_PLAIN)
-                                .body(text.clone()),
-                        )
-                        .singlepart(
-                            SinglePart::builder()
-                                .header(ContentType::TEXT_HTML)
-                                .body(msg.html.clone()),
-                        ),
-                )?
+            let html = SinglePart::builder()
+                .header(ContentType::TEXT_HTML)
+                .body(msg.html.clone());
+            let text = msg.text.as_ref().map(|text| {
+                SinglePart::builder()
+                    .header(ContentType::TEXT_PLAIN)
+                    .body(text.clone())
+            });
+
+            let email = if msg.attachments.is_empty() {
+                match text {
+                    Some(text) => builder
+                        .multipart(MultiPart::alternative().singlepart(text).singlepart(html))?,
+                    None => builder.singlepart(html)?,
+                }
             } else {
-                builder.singlepart(
-                    SinglePart::builder()
-                        .header(ContentType::TEXT_HTML)
-                        .body(msg.html.clone()),
-                )?
+                let body = match text {
+                    Some(text) => MultiPart::alternative().singlepart(text).singlepart(html),
+                    None => MultiPart::mixed().singlepart(html),
+                };
+                let mut mixed = MultiPart::mixed().multipart(body);
+                for attachment in &msg.attachments {
+                    let content_type =
+                        ContentType::parse(&attachment.content_type).map_err(|e| {
+                            NotifyError::Internal(format!(
+                                "Invalid attachment MIME type '{}': {e}",
+                                attachment.content_type
+                            ))
+                        })?;
+                    mixed = mixed.singlepart(
+                        SinglePart::builder()
+                            .header(content_type)
+                            .header(ContentDisposition::attachment(&attachment.filename))
+                            .body(attachment.data.clone()),
+                    );
+                }
+                builder.multipart(mixed)?
             };
 
             match self.transport.send(email).await {

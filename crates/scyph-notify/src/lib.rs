@@ -59,6 +59,7 @@
 //!         subject: "Welcome!".into(),
 //!         html: "<p>Hello world!</p>".into(),
 //!         text: Some("Hello world!".into()),
+//!         attachments: Vec::new(),
 //!     };
 //!     // Fire-and-forget in background — handler returns immediately
 //!     email_service.0.clone().send_background(msg);
@@ -135,8 +136,8 @@ pub mod error;
 pub use error::NotifyError;
 pub use nop::{NoEmailService, NoPushService};
 pub use traits::{
-    EmailMessage, EmailService, EmailTemplate, InAppNotification, NotificationRepository,
-    PushNotification, PushService, PushTemplate,
+    EmailAttachment, EmailMessage, EmailService, EmailTemplate, InAppNotification,
+    NotificationRepository, PushNotification, PushService, PushTemplate,
 };
 
 #[cfg(all(feature = "email", feature = "fcm"))]

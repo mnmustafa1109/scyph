@@ -142,8 +142,8 @@ pub mod prelude {
 
     #[cfg(feature = "notify")]
     pub use scyph_notify::{
-        EmailMessage, EmailService, EmailTemplate, NoEmailService, NoPushService, NotifyError,
-        PushNotification, PushService, PushTemplate,
+        EmailAttachment, EmailMessage, EmailService, EmailTemplate, NoEmailService, NoPushService,
+        NotifyError, PushNotification, PushService, PushTemplate,
     };
 
     #[cfg(feature = "storage")]

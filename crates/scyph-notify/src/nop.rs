@@ -89,6 +89,7 @@ impl PushService for NoPushService {
 ///         subject: "Welcome".into(),
 ///         html: "<p>Welcome!</p>".into(),
 ///         text: Some("Welcome!".into()),
+///         attachments: Vec::new(),
 ///     };
 ///     service.send(msg).await.unwrap();
 /// }

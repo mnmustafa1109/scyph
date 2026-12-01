@@ -20,6 +20,19 @@
 use crate::NotifyError;
 use std::sync::Arc;
 
+/// A file attached to an outgoing email. `content_type` must be a valid MIME
+/// type; the transport rejects an invalid value instead of silently sending a
+/// mislabelled attachment.
+#[derive(Debug, Clone)]
+pub struct EmailAttachment {
+    /// File name shown by the mail client.
+    pub filename: String,
+    /// MIME type, e.g. `text/calendar`.
+    pub content_type: String,
+    /// Raw file bytes.
+    pub data: Vec<u8>,
+}
+
 /// Email message payload for dispatch via [`EmailService`].
 ///
 /// Contains recipient addresses, subject header, HTML formatted body, and an optional plaintext alternative.
@@ -38,6 +51,7 @@ use std::sync::Arc;
 ///     subject: "Your order has shipped".into(),
 ///     html: "<h1>Order #1234</h1><p>Your package is on the way!</p>".into(),
 ///     text: Some("Order #1234 - Your package is on the way!".into()),
+///     attachments: Vec::new(),
 /// };
 /// ```
 #[derive(Debug, Clone)]
@@ -50,6 +64,8 @@ pub struct EmailMessage {
     pub html: String,
     /// Optional plaintext body fallback for legacy email clients.
     pub text: Option<String>,
+    /// Files sent with the message, such as a calendar invite.
+    pub attachments: Vec<EmailAttachment>,
 }
 
 /// Contract for strongly-typed domain email templates.
@@ -141,6 +157,11 @@ pub trait EmailTemplate {
     /// [`TemplateEngine`](crate::TemplateEngine) will automatically attempt to render a matching `.txt` file.
     fn text(&self) -> Option<String> {
         None
+    }
+
+    /// Optional files to attach. Defaults to none; calendar invites override it.
+    fn attachments(&self) -> Vec<EmailAttachment> {
+        Vec::new()
     }
 }
 

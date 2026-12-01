@@ -119,6 +119,7 @@ impl TemplateEngine {
             subject: template.subject(),
             html,
             text,
+            attachments: template.attachments(),
         })
     }
 }

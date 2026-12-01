@@ -133,3 +133,66 @@ mod template_tests {
         assert!(err.to_string().contains("matched no templates"), "{err}");
     }
 }
+
+#[cfg(feature = "email")]
+mod attachment_tests {
+    use scyph_notify::{EmailAttachment, EmailTemplate, TemplateEngine};
+
+    struct InviteEmail {
+        to: String,
+        ics: String,
+    }
+
+    impl EmailTemplate for InviteEmail {
+        fn to(&self) -> Vec<String> {
+            vec![self.to.clone()]
+        }
+
+        fn subject(&self) -> String {
+            "Your appointment".into()
+        }
+
+        fn template_name(&self) -> &str {
+            "invite.html"
+        }
+
+        fn context(&self) -> serde_json::Value {
+            serde_json::json!({ "when": "02 Dec 2026, 10:00" })
+        }
+
+        fn attachments(&self) -> Vec<EmailAttachment> {
+            vec![EmailAttachment {
+                filename: "appointment.ics".into(),
+                content_type: "text/calendar; charset=utf-8".into(),
+                data: self.ics.clone().into_bytes(),
+            }]
+        }
+    }
+
+    #[test]
+    fn rendered_email_carries_template_attachments() {
+        let dir = std::env::temp_dir().join("scyph_notify_attachment_test");
+        let _ = std::fs::create_dir_all(&dir);
+        std::fs::write(dir.join("invite.html"), "<p>{{ when }}</p>").unwrap();
+        std::fs::write(dir.join("invite.txt"), "{{ when }}").unwrap();
+        let engine = TemplateEngine::from_dir(dir.to_str().unwrap()).unwrap();
+
+        let message = engine
+            .render_email(&InviteEmail {
+                to: "client@example.com".into(),
+                ics: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".into(),
+            })
+            .expect("email renders");
+        assert!(message.html.contains("02 Dec 2026"));
+        assert_eq!(message.attachments.len(), 1);
+        assert_eq!(message.attachments[0].filename, "appointment.ics");
+        assert_eq!(
+            message.attachments[0].content_type,
+            "text/calendar; charset=utf-8"
+        );
+        assert!(String::from_utf8_lossy(&message.attachments[0].data).contains("BEGIN:VCALENDAR"));
+
+        let _ = std::fs::remove_file(dir.join("invite.html"));
+        let _ = std::fs::remove_file(dir.join("invite.txt"));
+    }
+}
