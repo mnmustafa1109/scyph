@@ -30,6 +30,12 @@ db-urls = ["https://github.com/rustsec/advisory-db"]
 yanked = "warn"
 unmaintained = "workspace"
 unsound = "workspace"
+# chrono is unmaintained (RUSTSEC-2026-0543). It is part of the public API in
+# scyph-realtime and scyph-notify, and it is also pulled in by cedar-policy-core,
+# gcp_auth, and sqlx, so removing it requires a coordinated breaking migration.
+ignore = [
+  { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained; replacing it is a breaking API change and it remains a transitive dependency of cedar-policy-core, gcp_auth, and sqlx" },
+]
 
 [bans]
 multiple-versions = "warn"
