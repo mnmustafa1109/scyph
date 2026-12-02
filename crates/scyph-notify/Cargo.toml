@@ -6,7 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Email (lettre/Tera), FCM push, and in-app notification traits for scyph"
+description = "Email (lettre/Tera) with attachments, FCM push, and in-app notification traits for scyph"
 
 [package.metadata.docs.rs]
 all-features = true

@@ -76,7 +76,7 @@ Scyph is organized as a unified workspace of decoupled crates. You can import th
 | **[`scyph-db`](crates/scyph-db)** | [![crates.io](https://img.shields.io/crates/v/scyph-db.svg)](https://crates.io/crates/scyph-db) | `db`, `query` | PostgreSQL pool builder, transactions, migrations, dynamic search & filtering |
 | **[`scyph-extractors`](crates/scyph-extractors)** | [![crates.io](https://img.shields.io/crates/v/scyph-extractors.svg)](https://crates.io/crates/scyph-extractors) | `extractors` | `ValidatedJson<T>`, `SanitizedJson<T>`, `ValidatedQuery<T>`, `ValidatedPath<T>` |
 | **[`scyph-health`](crates/scyph-health)** | [![crates.io](https://img.shields.io/crates/v/scyph-health.svg)](https://crates.io/crates/scyph-health) | `health` | Kubernetes `/health/live` & `/health/ready` endpoint registries |
-| **[`scyph-notify`](crates/scyph-notify)** | [![crates.io](https://img.shields.io/crates/v/scyph-notify.svg)](https://crates.io/crates/scyph-notify) | `notify`, `email`, `fcm` | SMTP delivery via Lettre & Tera templates, Firebase Cloud Messaging (FCM) |
+| **[`scyph-notify`](crates/scyph-notify)** | [![crates.io](https://img.shields.io/crates/v/scyph-notify.svg)](https://crates.io/crates/scyph-notify) | `notify`, `email`, `fcm` | SMTP delivery via Lettre & Tera templates with attachments, Firebase Cloud Messaging (FCM) |
 | **[`scyph-ratelimit`](crates/scyph-ratelimit)** | [![crates.io](https://img.shields.io/crates/v/scyph-ratelimit.svg)](https://crates.io/crates/scyph-ratelimit) | `ratelimit` | IP & key rate-limiting with reverse proxy header detection (`X-Forwarded-For`) — smart layers are safe only when the proxy unconditionally overwrites those headers |
 | **[`scyph-realtime`](crates/scyph-realtime)** | [![crates.io](https://img.shields.io/crates/v/scyph-realtime.svg)](https://crates.io/crates/scyph-realtime) | `realtime` | Redis Pub/Sub WebSocket broadcaster with per-session bounded message queues |
 | **[`scyph-storage`](crates/scyph-storage)** | [![crates.io](https://img.shields.io/crates/v/scyph-storage.svg)](https://crates.io/crates/scyph-storage) | `storage`, `s3`, `image` | AWS S3 & MinIO streaming multipart upload extractors & thumbnail generation |
@@ -134,6 +134,71 @@ async fn hello_handler(RequestId(req_id): RequestId) -> ApiResponse<String> {
 
 ---
 
+## 📎 Email Attachments
+
+Emails can carry files next to the HTML/plain-text body. Attach them directly on an
+`EmailMessage`, or override `EmailTemplate::attachments` for typed templates. Lettre sends
+each file as a `multipart/mixed` part; the MIME type must be valid, and
+`LettreSMTPService` rejects messages with more than 50 attachments or more than 25 MiB of
+raw attachment bytes (base64 encoding adds roughly a third on the wire).
+
+```rust
+use scyph::prelude::*;
+use std::sync::Arc;
+
+async fn send_invoice(
+    email_service: Arc<dyn EmailService>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let invoice = EmailAttachment {
+        filename: "invoice-1234.pdf".into(),
+        content_type: "application/pdf".into(),
+        data: tokio::fs::read("invoice-1234.pdf").await?,
+    };
+
+    let msg = EmailMessage {
+        to: vec!["client@example.com".into()],
+        subject: "Your invoice".into(),
+        html: "<p>Your invoice is attached.</p>".into(),
+        text: Some("Your invoice is attached.".into()),
+        attachments: vec![invoice],
+    };
+
+    email_service.send(msg).await?;
+    Ok(())
+}
+```
+
+For template-driven mail, keep the bytes in the domain template:
+
+```rust
+use scyph::prelude::*;
+use serde_json::json;
+
+struct AppointmentEmail {
+    to: String,
+    ics: String,
+}
+
+impl EmailTemplate for AppointmentEmail {
+    fn to(&self) -> Vec<String> { vec![self.to.clone()] }
+    fn subject(&self) -> String { "Your appointment".into() }
+    fn template_name(&self) -> &str { "appointment.html" }
+    fn context(&self) -> serde_json::Value {
+        json!({ "when": "2 December 2026 at 10:00" })
+    }
+
+    fn attachments(&self) -> Vec<EmailAttachment> {
+        vec![EmailAttachment {
+            filename: "appointment.ics".into(),
+            content_type: "text/calendar; charset=utf-8".into(),
+            data: self.ics.clone().into_bytes(),
+        }]
+    }
+}
+```
+
+---
+
 ## 🌸 Bloom Filters
 
 `utils` includes an in-memory `BloomFilter` and a durable `ValkeyBloomFilter`.
@@ -186,7 +251,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `abac` | No | Attribute-Based Access Control policies and SQL filter builder |
 | `cedar` | No | Amazon Cedar policy engine evaluation in `scyph-abac` |
 | `notify` | No | Notification abstractions |
-| `email` | No | SMTP transactional emails via Lettre & Tera templates |
+| `email` | No | SMTP transactional emails with attachments via Lettre & Tera templates |
 | `fcm` | No | Firebase Cloud Messaging push notifications |
 | `realtime` | No | Redis Pub/Sub WebSocket broadcaster |
 | `storage` | No | Object storage traits and multipart upload extractors |

@@ -8,6 +8,7 @@
 //! - **Connection Reuse & Efficiency**: Both `LettreSMTPService` and `FcmPushService` reuse persistent underlying connections/connection pools (`AsyncSmtpTransport` and `reqwest::Client` pool) across all send invocations rather than creating new connections per message.
 //! - **Non-Blocking Background Dispatch**: High-throughput applications can dispatch emails and push notifications asynchronously in background Tokio tasks using `send_background`, `send_template_background`, or `broadcast_background`.
 //! - **Template Engine (`TemplateEngine`)**: Seamlessly compiles HTML and plaintext Tera templates, supporting strongly-typed domain templates ([`EmailTemplate`]) and automatic fallback to matching `.txt` plaintext files.
+//! - **Email Attachments**: [`EmailAttachment`] and [`EmailTemplate::attachments`] send files as `multipart/mixed` parts; invalid MIME types, more than 50 attachments, and raw totals over 25 MiB are rejected before delivery.
 //! - **Multi-Channel Broadcaster (`NotificationBroadcaster`)**: Allows single-line event dispatch across Email and Push channels simultaneously via [`CompositeNotification`].
 //! - **Automated Health Checks**: Extends services with `check_health` pings integrated into `scyph-health` registries without taking down `/readyz` API endpoints during transient external vendor outages.
 //! - **No-Op Test Drivers**: Includes [`NoEmailService`] and [`NoPushService`] for zero-setup unit testing and local development.
@@ -94,11 +95,39 @@
 //! }
 //! ```
 //!
+//! ### Attaching a file
+//!
+//! ```rust,ignore
+//! use scyph_notify::{EmailAttachment, EmailMessage, EmailService};
+//! use std::sync::Arc;
+//!
+//! async fn invoice_handler(
+//!     email_service: Arc<dyn EmailService>,
+//! ) -> Result<(), Box<dyn std::error::Error>> {
+//!     let msg = EmailMessage {
+//!         to: vec!["client@example.com".into()],
+//!         subject: "Your invoice".into(),
+//!         html: "<p>Your invoice is attached.</p>".into(),
+//!         text: Some("Your invoice is attached.".into()),
+//!         attachments: vec![EmailAttachment {
+//!             filename: "invoice-1234.pdf".into(),
+//!             content_type: "application/pdf".into(),
+//!             data: tokio::fs::read("invoice-1234.pdf").await?,
+//!         }],
+//!     };
+//!     email_service.send(msg).await?;
+//!     Ok(())
+//! }
+//! ```
+//!
+//! For a typed template, override [`EmailTemplate::attachments`] instead; the bytes are
+//! carried through [`TemplateEngine::render_email`].
+//!
 //! ## Feature Flags
 //!
 //! | Flag | Description |
 //! |------|-------------|
-//! | `email` | Enables `lettre` SMTP email transport and `Tera` template rendering engine. |
+//! | `email` | Enables `lettre` SMTP email transport (including attachments) and `Tera` template rendering engine. |
 //! | `fcm` | Enables Firebase Cloud Messaging HTTP v1 push notification client via `reqwest` and `gcp_auth`. |
 //! | `health` | Enables `DbHealthExt`-style health check integration with `scyph-health`. |
 

@@ -10,7 +10,7 @@
 //! - **[`abac`]**: Attribute-Based Access Control policies, SQL query [`abac::FilterBuilder`], and Cedar policy evaluation.
 //! - **[`db`]**: PostgreSQL connection pooling via SQLx, transaction context management, database migration/seeding tools, and dynamic QueryBuilder search/filter/sort/pagination extensions.
 //! - **[`health`]**: Service health registries and Kubernetes liveness/readiness endpoint handlers.
-//! - **[`notify`]**: Email delivery via Lettre & Tera templates, Firebase Cloud Messaging push notifications, and in-app repository traits.
+//! - **[`notify`]**: Email delivery via Lettre & Tera templates with attachments, Firebase Cloud Messaging push notifications, and in-app repository traits.
 //! - **[`realtime`]**: Redis Pub/Sub WebSocket broadcasting, multi-recipient fanout, multiplexed connection pooling, and bounded per-session message queues.
 //! - **[`storage`]**: AWS S3 / MinIO (path-style aware) and in-memory object storage abstractions with streaming multipart extractors and image thumbnail processing.
 //! - **[`telemetry`]**: Non-blocking tracing subscribers, time-ordered UUIDv7 request ID propagation, HTTP response telemetry headers (`x-response-time-ms`, `x-api-version`, `x-library-version`, `x-trace-id`), safe JSON response metadata injection, and dynamic compression.
@@ -25,7 +25,7 @@
 //! - `db`: Enables PostgreSQL pool management and migration tools (`scyph-db`).
 //! - `health`: Enables health check endpoint registries (`scyph-health`).
 //! - `notify`: Enables notification services (`scyph-notify`).
-//! - `email`: Enables SMTP email delivery via Lettre in `scyph-notify`.
+//! - `email`: Enables SMTP email delivery with attachments via Lettre in `scyph-notify`.
 //! - `fcm`: Enables Firebase Cloud Messaging in `scyph-notify`.
 //! - `realtime`: Enables Redis Pub/Sub WebSocket broadcaster (`scyph-realtime`).
 //! - `storage`: Enables object storage and file extractors (`scyph-storage`).

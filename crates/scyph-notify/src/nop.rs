@@ -77,6 +77,7 @@ impl PushService for NoPushService {
 /// where no SMTP relay is available.
 ///
 /// `NoEmailService` is a zero-sized type (`Copy + Clone + Default`), so it carries no runtime overhead.
+/// Any attachments on the message are discarded along with the body.
 ///
 /// # Examples
 ///
@@ -102,7 +103,7 @@ impl PushService for NoPushService {
 pub struct NoEmailService;
 
 impl EmailService for NoEmailService {
-    /// Instantly returns `Ok(())` without connecting to an SMTP server.
+    /// Instantly returns `Ok(())` without connecting to an SMTP server; attachments are ignored.
     async fn send(&self, _: EmailMessage) -> Result<(), NotifyError> {
         Ok(())
     }

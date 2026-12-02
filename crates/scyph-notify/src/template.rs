@@ -1,7 +1,9 @@
 //! Tera template rendering engine wrapper.
 //!
 //! Provides [`TemplateEngine`] for parsing, compiling, and rendering HTML and plaintext templates
-//! from a local directory or custom glob pattern.
+//! from a local directory or custom glob pattern. [`TemplateEngine::render_email`] also carries
+//! [`EmailAttachment`] files from the template into the rendered
+//! [`EmailMessage`].
 
 use std::env;
 
@@ -90,6 +92,8 @@ impl TemplateEngine {
     ///    automatically attempts to render a matching `.txt` file (e.g. `"welcome.txt"`) using the same context.
     /// 3. If no matching `.txt` file exists, plaintext body is set to `None`.
     ///
+    /// Attachments returned by [`EmailTemplate::attachments`] are carried into the resulting message as-is.
+    ///
     /// # Arguments
     ///
     /// * `template` - Strongly-typed email template struct.
@@ -97,6 +101,45 @@ impl TemplateEngine {
     /// # Errors
     ///
     /// Returns [`NotifyError::Template`] if context serialization or HTML template rendering fails.
+    ///
+    /// # Examples
+    ///
+    /// ```rust,no_run
+    /// use scyph_notify::{EmailAttachment, EmailTemplate, TemplateEngine};
+    /// use serde_json::json;
+    ///
+    /// struct AppointmentEmail {
+    ///     to: String,
+    ///     ics: String,
+    /// }
+    ///
+    /// impl EmailTemplate for AppointmentEmail {
+    ///     fn to(&self) -> Vec<String> { vec![self.to.clone()] }
+    ///     fn subject(&self) -> String { "Your appointment".into() }
+    ///     fn template_name(&self) -> &str { "appointment.html" }
+    ///     fn context(&self) -> serde_json::Value {
+    ///         json!({ "when": "2 December 2026 at 10:00" })
+    ///     }
+    ///
+    ///     fn attachments(&self) -> Vec<EmailAttachment> {
+    ///         vec![EmailAttachment {
+    ///             filename: "appointment.ics".into(),
+    ///             content_type: "text/calendar; charset=utf-8".into(),
+    ///             data: self.ics.clone().into_bytes(),
+    ///         }]
+    ///     }
+    /// }
+    ///
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let engine = TemplateEngine::from_dir("templates")?;
+    /// let message = engine.render_email(&AppointmentEmail {
+    ///     to: "client@example.com".into(),
+    ///     ics: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n".into(),
+    /// })?;
+    /// assert_eq!(message.attachments.len(), 1);
+    /// # Ok(())
+    /// # }
+    /// ```
     pub fn render_email<E: EmailTemplate>(
         &self,
         template: &E,

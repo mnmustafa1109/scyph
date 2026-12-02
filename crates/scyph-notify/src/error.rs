@@ -14,7 +14,7 @@
 //! ├── EmailBuild     – lettre message construction error  [feature = "email"]
 //! ├── FcmHttp        – reqwest HTTP transport error       [feature = "fcm"]
 //! ├── FcmAuth        – GCP OAuth2 token failure           [feature = "fcm"]
-//! └── Internal       – catch-all internal error
+//! └── Internal       – catch-all internal error (invalid, too many, or oversized attachments)
 //! ```
 //!
 //! ## HTTP Mapping
@@ -65,7 +65,7 @@ pub enum NotifyError {
     #[error("Email address error: {0}")]
     Address(#[from] lettre::address::AddressError),
 
-    /// Email message envelope, header, or body formatting failure during `lettre` message construction.
+    /// Email message envelope, header, or body formatting failure during `lettre` message construction, including MIME parts.
     #[cfg(feature = "email")]
     #[error("Email build error: {0}")]
     EmailBuild(#[from] lettre::error::Error),
@@ -80,7 +80,7 @@ pub enum NotifyError {
     #[error("FCM authentication error: {0}")]
     FcmAuth(#[from] gcp_auth::Error),
 
-    /// Internal or generic notification processing error.
+    /// Internal or generic notification processing error, including an invalid attachment MIME type, too many attachments, or an oversized attachment set.
     #[error("Notification error: {0}")]
     Internal(String),
 }

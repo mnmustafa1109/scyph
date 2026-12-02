@@ -9,7 +9,7 @@
 //!
 //! | Submodule | Key Types | Responsibility |
 //! |-----------|-----------|----------------|
-//! | [`email`](crate::traits::email) | [`EmailMessage`], [`EmailTemplate`], [`EmailService`] | Email payload, typed template contract, and async delivery trait |
+//! | [`email`](crate::traits::email) | [`EmailMessage`], [`EmailAttachment`], [`EmailTemplate`], [`EmailService`] | Email payload, attachments, typed template contract, and async delivery trait |
 //! | [`push`](crate::traits::push) | [`PushNotification`], [`PushTemplate`], [`PushService`] | Push payload, typed push event contract, and async delivery trait |
 //! | [`composite`](crate::traits::composite) | [`CompositeNotification`], [`NotificationBroadcaster`] | Multi-channel event bundling and unified broadcaster |
 //! | [`repository`](crate::traits::repository) | [`InAppNotification`], [`NotificationRepository`] | In-app notification data record and persistent store trait |
@@ -29,15 +29,19 @@
 //! ## Example: choosing between raw and template
 //!
 //! ```rust,ignore
-//! // Raw message – already assembled HTML
-//! use scyph_notify::{EmailMessage, EmailService};
+//! // Raw message – already assembled HTML, optionally with attachments
+//! use scyph_notify::{EmailAttachment, EmailMessage, EmailService};
 //!
 //! let msg = EmailMessage {
 //!     to: vec!["user@example.com".into()],
 //!     subject: "One-off notice".into(),
 //!     html: "<p>Something happened.</p>".into(),
 //!     text: None,
-//!     attachments: Vec::new(),
+//!     attachments: vec![EmailAttachment {
+//!         filename: "report.pdf".into(),
+//!         content_type: "application/pdf".into(),
+//!         data: tokio::fs::read("report.pdf").await?,
+//!     }],
 //! };
 //! email_service.send(msg).await?;
 //!
